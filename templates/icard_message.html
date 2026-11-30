@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% from "_icard_macros.html" import card_face %}
+{% block title %}Card from {{ message.snapshot.get('name') or 'Vycard user' }} — Vycard{% endblock %}
+{% block content %}
+{% set snap = message.snapshot %}
+{% set face = card_face_data(message.sender, message.sender.card) if message.sender and message.sender.card else {} %}
+{% set view = {
+'name': snap.get('name') or 'Vycard user',
+'username': snap.get('username', ''),
+'number': snap.get('number'),
+'photo_url': snap.get('photo_url', ''),
+'headline': snap.get('headline', ''),
+'job_title': snap.get('job_title', ''),
+'company': snap.get('company', ''),
+'phone': snap.get('phone', ''),
+'email': snap.get('email', ''),
+'website': snap.get('website', ''),
+'location': snap.get('location', ''),
+'tagline': snap.get('tagline', ''),
+'accent': snap.get('accent') or 'lime',
+'style': snap.get('style') or 'classic',
+'custom_color': snap.get('custom_color', ''),
+'card_share_url': face.get('card_share_url', ''), 'card_qr': face.get('card_qr', ''),
+'monogram': face.get('monogram', '')
+} %}
+<div class="dash-header">
+  <div>
+    <span class="eyebrow">CARD RECEIVED</span>
+    <h1>A card from {{ view.name }}</h1>
+    <p>Sent {{ message.created_at|datetime_label }}{% if snap.get('username') %} · <a
+        href="{{ url_for('public_page', username=snap.get('username')) }}">@{{ snap.get('username') }}</a>{% endif %}
+    </p>
+  </div>
+</div>
+<div class="icard-layout">
+  <div class="icard-stage">
+    {{ card_face(view) }}
+  </div>
+  <section class="panel">
+    <span class="eyebrow">NOTE</span>
+    <div class="card-note">{{ message.note if message.note else 'No note with this card.' }}</div>
+    <div class="stack-actions">
+      <form method="post" action="{{ url_for('save_card_message', message_id=message.id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <button class="btn btn-full" type="submit">Save to my contacts</button>
+      </form>
+      <a class="btn btn-outline" href="{{ url_for('download_vcard', message_id=message.id) }}">Download .vcf for my phone ↓</a>
+      {% if snap.get('email') %}<a class="btn btn-outline" href="mailto:{{ snap.get('email') }}">Email {{
+        view.name.split(' ')[0] }}</a>{% endif %}
+      {% if snap.get('phone') %}<a class="btn btn-outline" href="tel:{{ snap.get('phone') }}">Call {{ view.name.split('
+        ')[0] }}</a>{% endif %}
+      {% if snap.get('username') %}<a class="btn btn-outline" href="{{ url_for('view_icard', username=snap.get('username')) }}">Open {{ view.name.split(' ')[0] }}'s card</a>{% endif %}
+      <a class="btn btn-outline" href="{{ url_for('inbox') }}">← Back to inbox</a>
+    </div>
+    <form method="post" action="{{ url_for('delete_card_message', message_id=message.id) }}"
+      onsubmit="return confirm('Remove this card from your inbox?')">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <button class="link-danger" type="submit">Remove this card</button>
+    </form>
+  </section>
+</div>
+{% endblock %}

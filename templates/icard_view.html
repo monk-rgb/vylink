@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% from "_icard_macros.html" import card_face %}
+{% block title %}{{ card_owner.name }}'s I-card — Vycard{% endblock %}
+{% block content %}
+{% set face = card_face_data(card_owner, card) %}
+{% set view = {
+'name': card_owner.name, 'username': card_owner.username, 'number': card_owner.id,
+'photo_url': card_owner.avatar_url, 'headline': card.headline, 'job_title': card.job_title,
+'company': card.company, 'phone': card.phone, 'email': card.email,
+'website': card.website, 'location': card.location, 'tagline': card.tagline,
+'accent': card.accent, 'style': card.style, 'custom_color': card.custom_color,
+'card_share_url': face.get('card_share_url', ''), 'card_qr': face.get('card_qr', ''),
+'monogram': face.get('monogram', '')
+} %}
+<div class="dash-header">
+  <div>
+    <span class="eyebrow">I-CARD</span>
+    <h1>@{{ card_owner.username }}</h1>
+    <p>{{ card_owner.name }}'s digital business card · <a
+        href="{{ url_for('public_page', username=card_owner.username) }}">view their page</a></p>
+  </div>
+</div>
+<div class="icard-layout">
+  <div class="icard-stage">
+    {{ card_face(view) }}
+    <div class="share-row">
+      <a class="share-chip" href="{{ url_for('card_vcard', username=card_owner.username) }}">Download .vcf</a>
+      {% if card_owner.share_token %}<a class="share-chip" href="{{ url_for('shared_card', token=card_owner.share_token) }}">Card link &amp; QR</a>{% endif %}
+    </div>
+    <form method="post" action="{{ url_for('save_card', username=card_owner.username) }}" class="save-contact-form">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <input type="hidden" name="next" value="{{ url_for('contacts') }}">
+      <button class="btn btn-small btn-outline" type="submit">Save to my contacts</button>
+    </form>
+    {% if current_user.card %}
+    <form method="post" action="{{ url_for('send_card') }}" class="send-card-form panel">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <input type="hidden" name="recipient" value="{{ card_owner.username }}">
+      <label class="stack-light">Leave a note for {{ card_owner.name.split(' ')[0] }} <small class="form-hint">up to 300
+          characters</small>
+        <textarea name="note" maxlength="300" rows="2" placeholder="Great meeting you — here's my card."></textarea>
+      </label>
+      <button class="btn btn-small" type="submit">Send my I-card ↗</button>
+    </form>
+    {% else %}
+    <p class="panel-note">Want to swap cards? <a href="{{ url_for('icard') }}">Create your I-card</a> to send yours
+      back.</p>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

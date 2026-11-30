@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% block title %}Get the Vycard app{% endblock %}
+{% block description %}Install Vycard on your phone or computer — one tap from the browser, no app store needed.{%
+endblock %}
+{% block content %}
+<div class="dash-header">
+  <div>
+    <span class="eyebrow">INSTALL · DOWNLOAD · OFFLINE</span>
+    <h1>Take Vycard with you</h1>
+    <p>Vycard is a web app, so it installs straight from the browser — no store, no download size, always up to date.
+    </p>
+  </div>
+  <div class="header-actions">
+    <button type="button" class="btn btn-small" id="installButtonPage">Install Vycard</button>
+    <a class="btn btn-small btn-outline"
+      href="{{ url_for('dashboard') if current_user.is_authenticated else url_for('register') }}">{{ 'Go to my
+      dashboard' if current_user.is_authenticated else 'Create a free account' }}</a>
+  </div>
+</div>
+
+<div class="app-grid">
+  <div class="app-col">
+    <section class="panel app-hero">
+      <img class="app-icon" src="{{ url_for('static', filename='icons/icon-512.png', v=asset_version) }}"
+        alt="Vycard app icon" width="104" height="104">
+      <div>
+        <h2>Vycard</h2>
+        <p class="panel-note">Your links, your I-card, your inbox and contacts — in a window of its own.</p>
+        <div class="app-badges">
+          <span>Works offline</span><span>No app store</span><span>Always up to date</span>
+        </div>
+      </div>
+    </section>
+  
+    <section class="panel">
+      <div class="panel-heading">
+        <div><span class="eyebrow">HOW TO INSTALL</span>
+          <h2>Pick your device</h2>
+        </div>
+      </div>
+      <ol class="install-steps">
+        <li><strong>Android / Chrome</strong><span>Tap the <b>Install</b> button on this page, or the ⋮ menu → “Install
+            app”.</span></li>
+        <li><strong>iPhone / iPad</strong><span>Share <b>⤴</b> → “Add to Home Screen”.</span></li>
+        <li><strong>Windows / macOS / Linux</strong><span>Click the install icon in the address bar, or the <b>Install</b>
+            button here.</span></li>
+      </ol>
+      <p class="panel-note" id="installState" aria-live="polite"></p>
+    </section>
+  </div>
+
+  <div class="app-col">
+    {% if current_user.is_authenticated %}
+    <section class="panel">
+      <div class="panel-heading">
+        <div><span class="eyebrow">YOUR DATA</span>
+          <h2>Download a copy</h2>
+        </div>
+      </div>
+      <p class="panel-note">Export everything you have on Vycard — profile, links, I-card and saved contacts — as one
+        file you keep.</p>
+      <div class="stack-actions" style="margin-top:12px">
+        <a class="btn btn-small" href="{{ url_for('download_my_data') }}">Download my data (JSON) ↓</a>
+        {% if current_user.card %}<a class="btn btn-small btn-outline"
+          href="{{ url_for('card_vcard', username=current_user.username) }}">Download my I-card (.vcf) ↓</a>{% endif %}
+        <a class="btn btn-small btn-outline" href="{{ url_for('contacts') }}">Manage saved contacts</a>
+      </div>
+    </section>
+    {% endif %}
+  
+    <section class="panel">
+      <div class="panel-heading">
+        <div><span class="eyebrow">OFFLINE</span>
+          <h2>What works without a connection</h2>
+        </div>
+      </div>
+      <ul class="install-steps plain">
+        <li><strong>Pages you've already opened</strong><span>Stay available, so you can show your card anywhere.</span>
+        </li>
+        <li><strong>Your saved contacts</strong><span>Download any contact as a .vcf file from Contacts, even
+            offline.</span></li>
+        <li><strong>Anything that changes data</strong><span>Needs a connection — it syncs as soon as you're back.</span>
+        </li>
+      </ul>
+    </section>
+  </div>
+</div>
+{% endblock %}

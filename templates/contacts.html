@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% block title %}Contacts — Vycard{% endblock %}
+{% block content %}
+<div class="dash-header">
+  <div>
+    <span class="eyebrow">YOUR ADDRESS BOOK</span>
+    <h1>Contacts</h1>
+    <p>{{ entries|length }} saved card{{ '' if entries|length == 1 else 's' }} · stored encrypted, only you can read
+      them.</p>
+  </div>
+  <div class="header-actions">
+    <a class="btn btn-small btn-outline" href="{{ url_for('search') }}">Find people</a>
+    {% if current_user.card %}<a class="btn btn-small" href="{{ url_for('share_my_card') }}">My card link &amp; QR</a>{%
+    endif %}
+  </div>
+</div>
+
+<div class="contacts-grid">
+  {% for entry in entries %}
+  {% set data = entry.data %}
+  <article class="contact-card reveal" style="--i:{{ loop.index0 }}">
+    <div class="contact-head">
+      {% if data.get('photo_url') %}<img src="{{ data.get('photo_url') }}" alt="">{% else %}<span
+        class="contact-initial">{{ (data.get('name') or '?')[:1]|upper }}</span>{% endif %}
+      <div>
+        <strong>{{ data.get('name') or 'Contact' }}</strong>
+        <small>{{ data.get('job_title') or '' }}{% if data.get('job_title') and data.get('company') %} · {% endif %}{{
+          data.get('company') or '' }}</small>
+      </div>
+    </div>
+    <ul class="contact-facts">
+      {% if data.get('phone') %}<li><span>Tel</span><a href="tel:{{ data.get('phone') }}">{{ data.get('phone') }}</a>
+      </li>{% endif %}
+      {% if data.get('email') %}<li><span>Mail</span><a href="mailto:{{ data.get('email') }}">{{ data.get('email')
+          }}</a></li>{% endif %}
+      {% if data.get('website') %}<li><span>Web</span><a href="{{ data.get('website') }}" target="_blank"
+          rel="noopener noreferrer">{{ data.get('website')|host_of }}</a></li>{% endif %}
+      {% if data.get('location') %}<li><span>At</span><span>{{ data.get('location') }}</span></li>{% endif %}
+      {% if not (data.get('phone') or data.get('email') or data.get('website') or data.get('location')) %}
+      <li><span>—</span><span class="muted">No contact details on the card</span></li>
+      {% endif %}
+    </ul>
+    <div class="contact-actions">
+      <a class="btn btn-small" href="{{ url_for('contact_vcf', contact_id=entry.contact.id) }}">Save .vcf ↓</a>
+      {% if entry.contact.source %}<a class="btn btn-small btn-outline"
+        href="{{ url_for('view_icard', username=entry.contact.source.username) }}">Open card</a>{% endif %}
+      <form method="post" action="{{ url_for('delete_contact', contact_id=entry.contact.id) }}"
+        onsubmit="return confirm('Remove this contact?')">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <button class="icon-btn delete" type="submit" aria-label="Remove {{ data.get('name') or 'contact' }}"
+          title="Remove">×</button>
+      </form>
+    </div>
+  </article>
+  {% else %}
+  <div class="empty-state panel-wide">
+    <div class="empty-ico"><svg class="ico" viewBox="0 0 24 24">
+        <path d="M16 19v-1.5a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4V19" />
+        <circle cx="9.5" cy="7.5" r="3.5" />
+        <path d="M21 19v-1.5a4 4 0 0 0-3-3.9M16.5 4.1a3.5 3.5 0 0 1 0 6.8" />
+      </svg></div>
+    <strong>No saved contacts yet</strong>
+    <p>Open a card you received, or anyone's I-card, and press “Save to my contacts”.</p>
+    <a class="btn btn-small" href="{{ url_for('inbox') }}">Go to inbox</a>
+  </div>
+  {% endfor %}
+</div>
+{% endblock %}

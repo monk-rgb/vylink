@@ -1,0 +1,150 @@
+{% extends "base.html" %}
+{% from "_icons.html" import net_icon %}
+{% block title %}Dashboard — Vycard{% endblock %}
+{% block content %}
+<div class="dash-header">
+  <div><span class="eyebrow">YOUR CREATOR SPACE</span><h1>Hey, {{ current_user.name.split(' ')[0] }} <span>✦</span></h1><p>Make your page feel like you. Every change updates your public link.</p></div>
+  <a class="btn" href="{{ url_for('public_page', username=current_user.username) }}" target="_blank">View my page ↗</a>
+</div>
+<div class="stats-grid">
+  <div class="stat-card"><span>YOUR PUBLIC LINK</span><strong class="url-stat" title="{{ public_base_url or request.url_root.rstrip('/') }}/{{ current_user.username }}">/{{ current_user.username }}</strong><small>Share this link everywhere</small><button type="button" class="copy-link" data-copy="{{ public_base_url or request.url_root.rstrip('/') }}/{{ current_user.username }}">Copy link</button></div>
+  <div class="stat-card"><span>TOTAL LINK CLICKS</span><strong>{{ total_clicks }}</strong><small>Clicks across all your links</small></div>
+  <div class="stat-card"><span>ACTIVE LINKS</span><strong>{{ current_user.links|selectattr('active')|list|length }}</strong><small>Out of {{ current_user.links|length }} created</small></div>
+</div>
+<div class="dashboard-grid">
+  <section class="panel">
+    <div class="panel-heading"><div><span class="eyebrow">01 / YOUR PAGE</span><h2>Profile settings</h2></div></div>
+    <form method="post" action="{{ url_for('update_profile') }}" class="stack-form" enctype="multipart/form-data">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <label>Display name<input name="name" value="{{ current_user.name }}" required maxlength="80"></label>
+      <label>Short bio <small>{{ current_user.bio|length }}/180</small><textarea name="bio" maxlength="180" rows="3" placeholder="Tell people a little about yourself">{{ current_user.bio }}</textarea></label>
+
+      <div class="avatar-field">
+        {% if current_user.avatar_url %}<img class="avatar-preview" id="avatarPreview" src="{{ current_user.avatar_url }}" alt="{{ current_user.name }}">{% else %}<div class="avatar-preview avatar-fallback" id="avatarPreview">{{ current_user.initials }}</div>{% endif %}
+        <div class="avatar-controls">
+          <label class="upload-label">Upload a profile picture <small>PNG, JPG, GIF or WEBP · up to 5 MB · cropped to a square for you</small>
+            <input name="avatar" type="file" accept="image/png,image/jpeg,image/gif,image/webp" data-preview="avatarPreview">
+          </label>
+          <details class="url-fallback" {% if current_user.avatar_url and not current_user.avatar_url.startswith('/uploads/') %}open{% endif %}>
+            <summary>Or use an image link instead</summary>
+            <input name="avatar_url" type="url" value="{{ current_user.avatar_url if not current_user.avatar_url.startswith('/uploads/') else '' }}" placeholder="https://example.com/photo.jpg">
+          </details>
+          {% if current_user.avatar_url %}
+          <label class="check-inline"><input type="checkbox" name="avatar_remove" value="1"> Remove current picture</label>
+          {% endif %}
+        </div>
+      </div>
+
+      <fieldset class="picker">
+        <legend>Page theme</legend>
+        <div class="theme-picker">
+          {% for theme in page_themes %}
+          <label class="theme-swatch theme-{{ theme }}{{ ' is-active' if current_user.theme == theme }}">
+            <input type="radio" name="theme" value="{{ theme }}" {{ 'checked' if current_user.theme == theme }}>
+            <span class="theme-dot"></span><span>{{ theme|title }}</span>
+          </label>
+          {% endfor %}
+        </div>
+      </fieldset>
+      <button class="btn" type="submit">Save profile</button>
+    </form>
+  </section>
+  <section class="panel">
+    <div class="panel-heading"><div><span class="eyebrow">02 / YOUR CONTENT</span><h2>Add a new link</h2></div><span class="panel-count">{{ current_user.links|length }}/30</span></div>
+    <form method="post" action="{{ url_for('add_link') }}" class="stack-form">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <label>Link title <small>Any length you like</small><input name="title" required placeholder="e.g. My portfolio"></label>
+      <label>Website URL<input name="url" required placeholder="https://example.com"></label>
+      <button class="btn" type="submit">＋ Add link</button>
+    </form>
+    <div class="link-list" data-sortable data-endpoint="{{ url_for('reorder_links') }}" data-token="{{ csrf_token }}">
+      {% for link in current_user.links %}
+      {% set network = network_for(link.url) %}
+      <div class="link-row" data-link-id="{{ link.id }}">
+        <button type="button" class="drag-handle" aria-label="Drag to reorder {{ link.title }}" title="Drag to reorder"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="6" r="1.4"/><circle cx="15" cy="6" r="1.4"/><circle cx="9" cy="12" r="1.4"/><circle cx="15" cy="12" r="1.4"/><circle cx="9" cy="18" r="1.4"/><circle cx="15" cy="18" r="1.4"/></svg></button>
+        <div class="link-symbol net-{{ network }}">{{ net_icon(network, 18) }}</div>
+        <div class="link-info">
+          <details class="link-rename">
+            <summary title="Click to rename"><strong>{{ link.title }}</strong></summary>
+            <form method="post" action="{{ url_for('rename_link', link_id=link.id) }}" class="rename-form">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+              <input name="title" value="{{ link.title }}" required aria-label="Link title">
+              <button class="btn btn-small" type="submit">Save</button>
+            </form>
+          </details>
+          <small>{{ link.url }}</small><small>{{ link.clicks }} clicks · {{ 'Visible' if link.active else 'Hidden' }}</small>
+        </div>
+        <div class="link-controls">
+          <form method="post" action="{{ url_for('toggle_link', link_id=link.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="icon-btn" title="{{ 'Hide from my page' if link.active else 'Show on my page' }}" aria-label="{{ 'Hide from my page' if link.active else 'Show on my page' }}" aria-pressed="{{ 'true' if link.active else 'false' }}"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true">{% if link.active %}<path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="2.6"/>{% else %}<path d="M3 3l18 18"/><path d="M10.6 6.2A10 10 0 0 1 12 6c6.4 0 10 6 10 6a17 17 0 0 1-3.2 3.7M6.3 7.6A16.6 16.6 0 0 0 2 12s3.6 6 10 6a9.9 9.9 0 0 0 4.1-.9"/>{% endif %}</svg></button></form>
+          <form method="post" action="{{ url_for('delete_link', link_id=link.id) }}" onsubmit="return confirm('Delete this link?')"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="icon-btn delete" title="Delete link">×</button></form>
+        </div>
+      </div>
+      {% else %}
+      <div class="empty-state"><div>↗</div><strong>Your links will appear here</strong><p>Add your first link above to get started.</p></div>
+      {% endfor %}
+    </div>
+  </section>
+  <section class="panel panel-wide">
+    <div class="panel-heading">
+      <div><span class="eyebrow">03 / I-CARD</span><h2>Your business card</h2></div>
+      <span class="panel-count">{{ 'Ready to share' if current_user.card else 'Not created yet' }}</span>
+    </div>
+    <div class="icard-teaser">
+      {% if current_user.card %}
+        <div class="mini-card accent-{{ current_user.card.accent }}">
+          {% if current_user.avatar_url %}<img src="{{ current_user.avatar_url }}" alt="{{ current_user.name }}">{% else %}<span class="mini-card-initials">{{ current_user.initials }}</span>{% endif %}
+          <div><strong>{{ current_user.card.headline or current_user.name }}</strong><small>{{ current_user.card.job_title or 'Add your job title' }}{% if current_user.card.company %} · {{ current_user.card.company }}{% endif %}</small>
+            <a class="mini-card-link" href="{{ url_for('icard') }}">Open my I-card →</a></div>
+        </div>
+        <p class="panel-note">Send this card to anyone on Vycard from your inbox.</p>
+      {% else %}
+        <p class="panel-note">Create a digital business card with your job title, phone, email and website — then send it to other users by username.</p>
+      {% endif %}
+      <div class="teaser-actions">
+        <a class="btn btn-small" href="{{ url_for('icard') }}">{{ 'Edit my I-card' if current_user.card else 'Create my I-card' }}</a>
+        <a class="btn btn-small btn-outline" href="{{ url_for('inbox') }}">Inbox{% if unread_cards %} ({{ unread_cards }}){% endif %}</a>
+      </div>
+    </div>
+    {% if received_cards %}
+    <div class="received-strip">
+      <span class="eyebrow">LATEST CARDS RECEIVED</span>
+      {% for message in received_cards %}
+              <a class="received-chip {{ 'is-unread' if not message.is_read }}" href="{{ url_for('open_card_message', message_id=message.id) }}">@{{ message.sender.username if message.sender else 'deleted user' }}{% if not message.is_read %}<b>•</b>{% endif %}</a>
+      {% endfor %}
+    </div>
+    {% endif %}
+  </section>
+</div>
+<script>
+  // Show the picked photo as a circle straight away; the server crops the
+  // centre square to the same proportions before saving it.
+  document.querySelectorAll('input[type=file][data-preview]').forEach(function (input) {
+    input.addEventListener('change', function () {
+      if (!input.files || !input.files[0]) return;
+      var img = document.getElementById(input.dataset.preview);
+      if (!img) return;
+      var el = img.tagName === 'IMG' ? img : (function () {
+        var newImg = document.createElement('img');
+        newImg.id = img.id;
+        newImg.className = img.className;
+        newImg.alt = img.textContent.trim();
+        img.replaceWith(newImg);
+        return newImg;
+      })();
+      el.classList.remove('avatar-fallback');
+      el.src = URL.createObjectURL(input.files[0]);
+    });
+  });
+  document.querySelectorAll('[data-copy]').forEach(function (button) {
+    button.addEventListener('click', function () {
+      var text = button.dataset.copy;
+      var done = function () { button.textContent = 'Copied ✓'; setTimeout(function () { button.textContent = 'Copy link'; }, 1600); };
+      if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(text).then(done).catch(function () { window.prompt('Copy your link:', text); });
+      } else {
+        window.prompt('Copy your link:', text);
+      }
+    });
+  });
+</script>
+{% endblock %}

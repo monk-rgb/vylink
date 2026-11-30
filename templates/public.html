@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+{% from "_icons.html" import net_icon %}
+{% block title %}{{ profile.name }} (@{{ profile.username }}) — Vycard{% endblock %}
+{% block description %}{{ profile.bio or (profile.name ~ ' on Vycard — links and a digital I-card in one place.') }}{% endblock %}
+{% block og_title %}{{ profile.name }} on Vycard{% endblock %}
+{% block content %}
+<div class="public-shell theme-{{ profile.theme }}" id="publicPage">
+  <div class="public-card">
+    <div class="public-top">
+      {% if profile.avatar_url %}<img class="public-avatar image-avatar" src="{{ profile.avatar_url }}" alt="{{ profile.name }}">{% else %}<div class="public-avatar">{{ profile.name[:1]|upper }}</div>{% endif %}
+      <div class="public-id">
+        <h1>{{ profile.name }}</h1>
+        <div class="handle">@{{ profile.username }}</div>
+      </div>
+      {% if profile.card %}<a class="public-card-chip" href="{{ url_for('view_icard', username=profile.username) if current_user.is_authenticated else url_for('shared_card', token=profile.share_token or '') }}" title="Open {{ profile.name }}'s I-card"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M3 8l9 6 9-6"/></svg><span>I-card</span></a>{% endif %}
+    </div>
+    {% if profile.bio %}<p class="public-bio">{{ profile.bio }}</p>{% endif %}
+    {% if profile.card and current_user.is_authenticated and current_user.id == profile.id %}
+    <a class="public-card-link" href="{{ url_for('icard') }}"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M3 8l9 6 9-6"/></svg> This is your page — edit your I-card</a>
+    {% endif %}
+    <div class="public-links">
+      {% for link in links %}
+      {% set network = network_for(link.url) %}
+      <a class="public-link reveal" style="--i:{{ loop.index0 }}" href="{{ url_for('go_link', link_id=link.id) }}" target="_blank" rel="noopener noreferrer"><span class="net-badge net-{{ network }}" title="{{ network|title }}">{{ net_icon(network, 19) }}</span><span class="public-link-title">{{ link.title }}</span><b>↗</b></a>
+      {% else %}
+      <div class="empty-public">This page is getting ready. Check back soon.</div>
+      {% endfor %}
+    </div>
+    <div class="public-actions">
+      <button type="button" class="share-chip" data-copy="{{ share_link }}" data-copy-label="Share this page"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="2.4"/><circle cx="6" cy="12" r="2.4"/><circle cx="18" cy="19" r="2.4"/><path d="M8.2 10.8l7.6-4.4M8.2 13.2l7.6 4.4"/></svg> Share this page</button>
+      {% if profile.card %}<a class="share-chip" href="{{ url_for('shared_card', token=profile.share_token or '') }}"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v3M14 20h3M20 20h1"/></svg> I-card &amp; QR</a>{% endif %}
+    </div>
+    <div class="public-footer">made with <strong>vycard</strong></div>
+  </div>
+</div>
+
+{% if current_user.is_authenticated and current_user.id != profile.id %}
+{% if current_user.card %}
+{# Swap cards without taking over the page: one circular button, one small sheet. #}
+<div class="card-swap" data-dock>
+  <form method="post" action="{{ url_for('send_card') }}" class="swap-card-form" id="swapForm">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <input type="hidden" name="recipient" value="{{ profile.username }}">
+    <input type="hidden" name="back" value="public">
+    <div class="swap-head">
+      <div class="swap-who">
+        {% if current_user.avatar_url %}<img src="{{ current_user.avatar_url }}" alt="">{% else %}<span class="swap-initial">{{ current_user.initials }}</span>{% endif %}
+        <span>Send your I-card to <b>@{{ profile.username }}</b></span>
+      </div>
+      <button type="button" class="swap-close" data-close aria-label="Close">×</button>
+    </div>
+    <textarea name="note" maxlength="300" rows="2" placeholder="Add a short note (optional)…" aria-label="Note"></textarea>
+    <button class="btn btn-small" type="submit">Send my card ↗</button>
+  </form>
+  <button type="button" class="swap-fab" data-open aria-label="Send my I-card to @{{ profile.username }}" title="Send my I-card">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M3 8l9 6 9-6"/></svg>
+    {% if unread_cards %}<b class="swap-dot" aria-label="{{ unread_cards }} unread cards"></b>{% endif %}
+  </button>
+</div>
+{% else %}
+<a class="swap-fab swap-fab-link" href="{{ url_for('icard') }}" title="Create your I-card to swap" aria-label="Create your I-card to swap">
+  <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M3 8l9 6 9-6"/></svg><span class="swap-fab-plus">+</span>
+</a>
+{% endif %}
+{% else %}
+<div class="card-swap" data-dock>
+  <div class="swap-card-form">
+    <div class="swap-head">
+      <div class="swap-who"><span>Want to swap cards with <b>@{{ profile.username }}</b>?</span></div>
+      <button type="button" class="swap-close" data-close aria-label="Close">×</button>
+    </div>
+    <p class="swap-copy">Log in or create a free Vycard account to send your own I-card.</p>
+    <div class="swap-actions">
+      <a class="btn btn-small" href="{{ url_for('login', next=url_for('public_page', username=profile.username)) }}">Log in</a>
+      <a class="btn btn-small btn-outline" href="{{ url_for('register') }}">Create account</a>
+    </div>
+  </div>
+  <button type="button" class="swap-fab" data-open aria-label="Swap I-cards with @{{ profile.username }}" title="Swap I-cards">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M3 8l9 6 9-6"/></svg>
+  </button>
+</div>
+{% endif %}
+
+<script>
+  (function () {
+    var dock = document.querySelector('[data-dock]');
+    if (!dock) return;
+    var openButton = dock.querySelector('[data-open]');
+    var closeButton = dock.querySelector('[data-close]');
+    var form = document.getElementById('swapForm');
+    openButton.addEventListener('click', function () { dock.classList.add('is-open'); });
+    closeButton.addEventListener('click', function () { dock.classList.remove('is-open'); });
+    document.addEventListener('keydown', function (event) {
+      if (event.key === 'Escape') dock.classList.remove('is-open');
+    });
+    document.addEventListener('click', function (event) {
+      if (dock.classList.contains('is-open') && !dock.contains(event.target)) {
+        dock.classList.remove('is-open');
+      }
+    });
+    if (form) {
+      form.addEventListener('submit', function () {
+        var button = form.querySelector('button[type=submit]');
+        if (button) { button.disabled = true; button.textContent = 'Sending…'; }
+      });
+    }
+  })();
+</script>
+{% endblock %}

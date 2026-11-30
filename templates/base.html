@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0d0f0f">
+  <meta name="description" content="{% block description %}Vycard is your one link for everything you share — a beautiful public page, a digital I-card and an inbox for the cards people send you.{% endblock %}">
+  <meta property="og:title" content="{% block og_title %}Vycard — One link. Your whole world.{% endblock %}">
+  <meta property="og:description" content="Your public page, links and digital business card in one place.">
+  <meta property="og:type" content="website">
+  {% set canonical_url = (public_base_url or request.url_root.rstrip('/')) ~ request.path %}
+  <link rel="canonical" href="{{ canonical_url }}">
+  <link rel="icon" href="{{ url_for('favicon') }}" type="image/svg+xml">
+  {# installable web app (PWA) #}
+  <link rel="manifest" href="{{ url_for('static', filename='manifest.webmanifest', v=asset_version) }}">
+  <meta name="application-name" content="Vycard">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Vycard">
+  <meta name="mobile-web-app-capable" content="yes">
+  <link rel="apple-touch-icon" href="{{ url_for('static', filename='icons/apple-touch-icon.png', v=asset_version) }}">
+  <title>{% block title %}Vycard{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v=asset_version) }}">
+</head>
+<body>
+  <nav class="nav" aria-label="Main">
+    <a class="brand" href="{{ url_for('index') }}"><span class="brand-mark">v</span> vycard</a>
+    <div class="nav-search">
+      <form action="{{ url_for('search') }}" method="get" role="search">
+        <svg viewBox="0 0 24 24" aria-hidden="true" class="nav-search-icon"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>
+        <input name="q" value="{{ request.args.get('q', '') if request.endpoint == 'search' else '' }}" placeholder="Search @username or name" aria-label="Search people on Vycard" autocomplete="off">
+      </form>
+    </div>
+    <button type="button" class="nav-toggle" data-nav-toggle aria-expanded="false" aria-controls="navMenu" aria-label="Menu">
+      <span></span><span></span>
+    </button>
+    <div class="nav-actions" id="navMenu">
+      {% if current_user.is_authenticated %}
+        <a href="{{ url_for('dashboard') }}">Dashboard</a>
+        <a href="{{ url_for('icard') }}">I-card</a>
+        <a href="{{ url_for('contacts') }}">Contacts</a>
+        <a class="nav-badge" href="{{ url_for('inbox') }}">Inbox{% if unread_cards %} <span class="nav-count">{{ unread_cards }}</span>{% endif %}</a>
+        <a class="install-link" href="{{ url_for('get_app') }}"><svg viewBox="0 0 24 24" aria-hidden="true" class="nav-ico"><path d="M12 3v11M7.5 9.5L12 14l4.5-4.5"/><path d="M4.5 16.5v2A2.5 2.5 0 0 0 7 21h10a2.5 2.5 0 0 0 2.5-2.5v-2"/></svg>Get the app</a>
+        <a class="btn btn-small btn-outline" href="{{ url_for('logout') }}">Log out</a>
+      {% else %}
+        <a class="install-link" href="{{ url_for('get_app') }}"><svg viewBox="0 0 24 24" aria-hidden="true" class="nav-ico"><path d="M12 3v11M7.5 9.5L12 14l4.5-4.5"/><path d="M4.5 16.5v2A2.5 2.5 0 0 0 7 21h10a2.5 2.5 0 0 0 2.5-2.5v-2"/></svg>Get the app</a>
+        <a href="{{ url_for('login') }}">Log in</a>
+        <a class="btn btn-small" href="{{ url_for('register') }}">Get started</a>
+      {% endif %}
+    </div>
+  </nav>
+  <main class="main">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        <div class="flash-wrap">
+          {% for category, message in messages %}
+            <div class="flash {{ category }}">{{ message }}</div>
+          {% endfor %}
+        </div>
+      {% endif %}
+    {% endwith %}
+    {% block content %}{% endblock %}
+  </main>
+  <footer class="footer">
+    <span>Made with <span>♥</span> using Vycard</span>
+    <span class="footer-links"><a href="{{ url_for('get_app') }}">Download the app</a> · <a href="{{ url_for('download_my_data') if current_user.is_authenticated else url_for('get_app') }}">Download my data</a></span>
+  </footer>
+
+  {# Install prompt: shown only when the browser offers it (or on iOS, with steps). #}
+  <div class="install-banner" id="installBanner" hidden>
+    <img src="{{ url_for('static', filename='icons/icon-192.png', v=asset_version) }}" alt="" width="40" height="40">
+    <div><strong>Install Vycard</strong><small id="installHint">Open it like an app — works offline for cards you've seen.</small></div>
+    <button type="button" class="btn btn-small" id="installButton">Install</button>
+    <button type="button" class="install-close" id="installDismiss" aria-label="Not now">×</button>
+  </div>
+  <div class="offline-note" id="offlineNote" role="status">You're offline — showing what's already on this device.</div>
+
+  {# Ask Vycard — the help bot. Answers come from /api/chat. #}
+  <div class="chatbot" id="chatbot" data-chatbot>
+    <div class="chat-panel" id="chatPanel" role="dialog" aria-modal="false" aria-labelledby="chatTitle" hidden>
+      <header class="chat-head">
+        <div class="chat-avatar" aria-hidden="true"><span class="brand-mark">b</span></div>
+        <div><strong id="chatTitle">Ask Vycard</strong><small><span class="chat-dot"></span> Answers about this site</small></div>
+        <button type="button" class="chat-close" data-chat-close aria-label="Close chat">×</button>
+      </header>
+      <div class="chat-log" id="chatLog" aria-live="polite"></div>
+      <div class="chat-suggestions" id="chatSuggestions"></div>
+      <form class="chat-form" id="chatForm" autocomplete="off">
+        <input id="chatInput" name="message" type="text" maxlength="400" placeholder="Ask about pages, links, I-cards…" aria-label="Your question">
+        <button type="submit" aria-label="Send question">↑</button>
+      </form>
+    </div>
+    <button type="button" class="chat-fab" data-chat-open aria-label="Open the Vycard help chat" title="Ask Vycard">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a8 8 0 0 1-8 8H7l-4 3v-6.6A8 8 0 0 1 3 12a8 8 0 0 1 8-8h2a8 8 0 0 1 8 8z"/><circle cx="9" cy="12" r="1"/><circle cx="13" cy="12" r="1"/><circle cx="17" cy="12" r="1"/></svg>
+    </button>
+  </div>
+  <script src="{{ url_for('static', filename='app.js', v=asset_version) }}" defer></script>
+  <script src="{{ url_for('static', filename='pwa.js', v=asset_version) }}" defer></script>
+</body>
+</html>

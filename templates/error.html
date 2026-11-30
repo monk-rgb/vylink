@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}{{ title }} — Vycard{% endblock %}
+{% block content %}
+<div class="not-found">
+  <span class="eyebrow">{{ code }} / {{ title|upper }}</span>
+  <h1>Hold on,<br><em>that didn't work.</em></h1>
+  <p>{{ message }}</p>
+  <div class="not-found-actions">
+    {% if current_user.is_authenticated %}<a class="btn" href="{{ url_for('dashboard') }}">Back to dashboard</a>{% endif
+    %}
+    <a class="btn btn-outline" href="{{ url_for('index') }}">Back home</a>
+  </div>
+</div>
+{% endblock %}

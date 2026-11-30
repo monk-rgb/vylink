@@ -1,0 +1,338 @@
+{% extends "base.html" %}
+{% from "_icard_macros.html" import card_face %}
+{% block title %}My I-card — Vycard{% endblock %}
+{% block content %}
+{% set face = card_face_data(current_user, card) %}
+{% set view = {
+  'name': current_user.name, 'username': current_user.username, 'number': current_user.id,
+  'photo_url': current_user.avatar_url,
+  'headline': card.headline if card else '',
+  'job_title': card.job_title if card else '',
+  'company': card.company if card else '',
+  'phone': card.phone if card else '',
+  'email': card.email if card else current_user.email,
+  'website': card.website if card else '',
+  'location': card.location if card else '',
+  'tagline': card.tagline if card else (current_user.bio or ''),
+  'accent': card.accent if card else 'lime',
+  'style': card.style if card else 'noir',
+  'custom_color': card.custom_color if card else '',
+  'card_share_url': face.get('card_share_url', ''),
+  'card_qr': face.get('card_qr', ''),
+  'monogram': face.get('monogram', '')
+} %}
+{% set styles = {
+  'classic': ('Classic', 'Photo and name side by side', 'side'),
+  'bold': ('Bold', 'Oversized name, photo to the right', 'name'),
+  'minimal': ('Minimal', 'Thin type, plenty of air', 'side'),
+  'split': ('Split', 'Photo panel on the left', 'panel'),
+  'noir': ('Noir', 'Gold on black, editorial', 'center'),
+  'ivory': ('Ivory', 'Cream paper, serif name', 'center'),
+  'emerald': ('Emerald', 'Deep green, warm white', 'center')
+} %}
+{% set active_style = card.style if card else 'noir' %}
+<div class="dash-header">
+  <div>
+    <span class="eyebrow">YOUR DIGITAL BUSINESS CARD</span>
+    <h1>Your I-card <svg class="ico ico-lg" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M3 8l9 6 9-6"/></svg></h1>
+    <p>{% if card %}Pick a template and a colour, tweak the details, and the preview follows you.{% else %}Pick a template, choose a colour, fill in your details — then send it to anyone on Vycard.{% endif %}</p>
+  </div>
+  <div class="header-actions">
+    {% if card %}<a class="btn btn-small" href="{{ url_for('share_my_card') }}">Share &amp; QR</a>{% endif %}
+    <a class="btn btn-small btn-outline" href="{{ url_for('inbox') }}">Inbox{% if unread_cards %} ({{ unread_cards }}){% endif %}</a>
+    <a class="btn btn-small btn-outline" href="{{ url_for('public_page', username=current_user.username) }}" target="_blank">View my page ↗</a>
+  </div>
+</div>
+
+<div class="icard-layout">
+  <div class="icard-stage">
+    <span class="eyebrow">LIVE PREVIEW</span>
+    {{ card_face(view) }}
+    {% if card %}
+    <div class="qr-mini">
+      <img src="{{ url_for('my_card_qr') }}" alt="QR code for your I-card" width="92" height="92" loading="lazy">
+      <div>
+        <strong>Scan to share</strong>
+        <small>Opens your card instantly — no app needed.</small>
+        <a href="{{ url_for('share_my_card') }}">Open share page →</a>
+      </div>
+    </div>
+    {% endif %}
+  </div>
+
+  <section class="panel icard-editor">
+    <div class="panel-heading">
+      <div><span class="eyebrow">CARD DETAILS</span>
+        <h2>{{ 'Edit your card' if card else 'Create your card' }}</h2>
+      </div><span class="panel-count">{{ 'Saved' if card else 'Draft' }}</span>
+    </div>
+    <form method="post" action="{{ url_for('save_icard') }}" class="stack-form icard-form" enctype="multipart/form-data">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <input type="hidden" name="accent" value="{{ card.accent if card else 'lime' }}" data-accent-input>
+      <input type="hidden" name="style" value="{{ active_style }}" data-style-input>
+      <input type="hidden" name="custom_color" value="{{ card.custom_color if card else '' }}" data-color-input>
+
+      <fieldset class="picker">
+        <legend>Template</legend>
+        <div class="template-grid">
+          {% for key, meta in styles.items() %}
+          <button type="button" class="template-option {{ 'is-active' if active_style == key }}" data-style="{{ key }}" aria-pressed="{{ 'true' if active_style == key else 'false' }}">
+            <span class="template-thumb thumb-{{ meta[2] }} thumb-{{ key }}" aria-hidden="true">
+              <i class="t-photo"></i><i class="t-line t-name"></i><i class="t-line"></i><i class="t-line t-short"></i>
+            </span>
+            <strong>{{ meta[0] }}</strong>
+            <small>{{ meta[1] }}</small>
+          </button>
+          {% endfor %}
+        </div>
+      </fieldset>
+
+      <fieldset class="picker">
+        <legend>Card colour <small data-colour-note class="legend-note"></small></legend>
+        <div class="colour-row" data-colour-row>
+          <div class="accent-swatches">
+            {% for accent in card_accents %}
+            <button type="button" class="accent-swatch accent-{{ accent }} {{ 'is-active' if (card.accent if card else 'lime') == accent and not (card and card.custom_color) }}"
+              data-accent="{{ accent }}" title="{{ accent|title }}" aria-label="{{ accent|title }} card"><span>{{ accent|title }}</span></button>
+            {% endfor %}
+          </div>
+          <label class="colour-custom {{ 'is-active' if card and card.custom_color }}">
+            <input type="color" value="{{ (card.custom_color if card and card.custom_color else '#c9f36a') }}" aria-label="Pick any card colour">
+            <span>Custom</span>
+          </label>
+          <button type="button" class="colour-clear{{ '' if card and card.custom_color else ' is-hidden' }}" data-color-clear>Reset</button>
+        </div>
+      </fieldset>
+
+      <label>Card photo <small>your profile picture, shown as a circle</small>
+        <input name="photo" type="file" accept="image/png,image/jpeg,image/gif,image/webp" data-preview="icardPhotoImg" data-initials="icardInitials">
+      </label>
+      <p class="form-hint">Upload here or on the dashboard — either way it gets cropped to a circle.</p>
+
+      <label>Headline <small>the line people remember · 80 max</small><input name="headline" maxlength="80"
+          value="{{ card.headline if card else '' }}" placeholder="Designing calm products for busy people"
+          data-mirror="headline"></label>
+      <div class="form-row">
+        <label>Job title<input name="job_title" maxlength="120" value="{{ card.job_title if card else '' }}"
+            placeholder="Product Designer" data-mirror="job"></label>
+        <label>Company<input name="company" maxlength="120" value="{{ card.company if card else '' }}"
+            placeholder="Acme Studio" data-mirror="company"></label>
+      </div>
+      <div class="form-row">
+        <label>Phone<input name="phone" type="tel" maxlength="40" value="{{ card.phone if card else '' }}"
+            placeholder="+234 800 000 0000" data-mirror="phone"></label>
+        <label>Location<input name="location" maxlength="120" value="{{ card.location if card else '' }}"
+            placeholder="Lagos, Nigeria" data-mirror="location"></label>
+      </div>
+      <label>Email on card<input name="email" type="email" maxlength="120"
+          value="{{ card.email if card else current_user.email }}" placeholder="you@example.com"
+          data-mirror="email"></label>
+      <label>Website<input name="website" maxlength="500" value="{{ card.website if card else '' }}"
+          placeholder="https://example.com" data-mirror="website"></label>
+      <label>Tagline <small>180 max</small><textarea name="tagline" maxlength="180" rows="3"
+          placeholder="A short line that says what you do."
+          data-mirror="tagline">{{ card.tagline if card else (current_user.bio or '') }}</textarea></label>
+      <button class="btn" type="submit">{{ 'Save my I-card' if card else 'Create my I-card' }}</button>
+      {% if card %}<p class="form-hint">Last updated {{ card.updated_at|datetime_label }}</p>{% endif %}
+    </form>
+  </section>
+</div>
+
+<script>
+  (function () {
+    var preview = document.getElementById('icardPreview');
+    if (!preview) return;
+
+    function show(node, value) {
+      if (!node) return;
+      node.textContent = value;
+      node.hidden = !value;
+    }
+
+    function syncRole() {
+      var job = preview.querySelector('[data-out="job"]');
+      var company = preview.querySelector('[data-out="company"]');
+      var dot = preview.querySelector('[data-role-dot]');
+      if (!job || !company) return;
+      var hasJob = job.textContent.trim().length > 0;
+      var hasCompany = company.textContent.trim().length > 0;
+      if (dot) dot.hidden = !(hasJob && hasCompany);
+      job.hidden = !hasJob;
+      company.hidden = !hasCompany;
+    }
+
+    document.querySelectorAll('[data-mirror]').forEach(function (input) {
+      input.addEventListener('input', function () {
+        var key = input.dataset.mirror;
+        var out = preview.querySelector('[data-out="' + key + '"]');
+        if (!out) return;
+        var value = input.value.trim();
+
+        if (key === 'job' || key === 'company') {
+          show(out, value);
+          syncRole();
+          return;
+        }
+
+        if (key === 'website') {
+          var siteRow = out.closest('[data-row]');
+          if (siteRow) siteRow.hidden = !value;
+          if (!value) return;
+          out.href = /^https?:\/\//i.test(value) ? value : 'https://' + value;
+          show(out, value.replace(/^https?:\/\//i, ''));
+          return;
+        }
+
+        show(out, value);
+        var row = out.closest('[data-row]');
+        if (row) row.hidden = !value;
+        if (key === 'phone' && value) out.href = 'tel:' + value;
+        if (key === 'email' && value) out.href = 'mailto:' + value;
+      });
+    });
+
+    var accentInput = document.querySelector('[data-accent-input]');
+    var styleInput = document.querySelector('[data-style-input]');
+    var colourInput = document.querySelector('[data-color-input]');
+    var custom = document.querySelector('.colour-custom');
+    var colourPicker = custom ? custom.querySelector('input[type=color]') : null;
+    var clearButton = document.querySelector('[data-color-clear]');
+
+    function applyCustomColour() {
+      if (colourInput && colourInput.value) {
+        preview.style.setProperty('--card', colourInput.value);
+        preview.classList.add('is-custom');
+      } else {
+        preview.style.removeProperty('--card');
+        preview.classList.remove('is-custom');
+      }
+    }
+
+    function markAccent(active) {
+      document.querySelectorAll('.accent-swatch').forEach(function (swatch) {
+        swatch.classList.toggle('is-active', swatch === active);
+      });
+    }
+
+    document.querySelectorAll('.accent-swatch').forEach(function (swatch) {
+      swatch.addEventListener('click', function () {
+        preview.classList.remove('accent-lime', 'accent-ink', 'accent-sky', 'accent-peach', 'accent-rose', 'is-custom');
+        preview.classList.add('accent-' + swatch.dataset.accent);
+        preview.style.removeProperty('--card');
+        if (accentInput) accentInput.value = swatch.dataset.accent;
+        if (colourInput) colourInput.value = '';
+        if (custom) custom.classList.remove('is-active');
+        if (clearButton) clearButton.classList.add('is-hidden');
+        markAccent(swatch);
+      });
+    });
+
+    if (colourPicker) {
+      colourPicker.addEventListener('input', function () {
+        if (colourInput) colourInput.value = colourPicker.value;
+        if (custom) custom.classList.add('is-active');
+        markAccent(null);
+        if (clearButton) clearButton.classList.remove('is-hidden');
+        applyCustomColour();
+      });
+    }
+
+    if (clearButton) {
+      clearButton.addEventListener('click', function () {
+        if (colourInput) colourInput.value = '';
+        if (custom) custom.classList.remove('is-active');
+        clearButton.classList.add('is-hidden');
+        var first = document.querySelector('.accent-swatch');
+        if (first) first.click();
+      });
+    }
+
+    document.querySelectorAll('.template-option').forEach(function (option) {
+      option.addEventListener('click', function () {
+        // Exactly one style at a time: strip every template class, then add the picked one.
+        Array.prototype.slice.call(preview.classList).forEach(function (name) {
+          if (name.indexOf('style-') === 0) preview.classList.remove(name);
+        });
+        preview.classList.add('style-' + option.dataset.style);
+        if (styleInput) styleInput.value = option.dataset.style;
+        paintQr();
+        syncColourLock();
+        document.querySelectorAll('.template-option').forEach(function (other) {
+          var active = other === option;
+          other.classList.toggle('is-active', active);
+          other.setAttribute('aria-pressed', active ? 'true' : 'false');
+        });
+      });
+    });
+
+    /* Noir, Ivory and Emerald carry their own palette; the colour swatches would
+       fight with them, so they are disabled with a short explanation. */
+    var colourRow = document.querySelector('[data-colour-row]');
+    var colourNote = document.querySelector('[data-colour-note]');
+    var LOCKED = ['noir', 'ivory', 'emerald'];
+    var LOCK_LABEL = { noir: 'gold on black', ivory: 'cream paper', emerald: 'deep green' };
+
+    function currentStyle() {
+      var match = /style-([a-z]+)/.exec(preview.className);
+      return match ? match[1] : 'classic';
+    }
+
+    function syncColourLock() {
+      var style = currentStyle();
+      var locked = LOCKED.indexOf(style) !== -1;
+      if (colourRow) {
+        colourRow.classList.toggle('is-locked', locked);
+        colourRow.querySelectorAll('button, input').forEach(function (control) {
+          control.disabled = locked;
+        });
+      }
+      if (colourNote) {
+        colourNote.textContent = locked
+          ? 'This template uses its own ' + LOCK_LABEL[style] + ' palette.'
+          : '';
+      }
+    }
+
+    syncColourLock();
+
+    // A new photo previews instantly; the server crops it to a circle on save.
+    document.querySelectorAll('input[type=file][data-preview]').forEach(function (input) {
+      input.addEventListener('change', function () {
+        if (!input.files || !input.files[0]) return;
+        var img = document.getElementById(input.dataset.preview);
+        if (!img) return;
+        var initials = document.getElementById(input.dataset.initials || '');
+        img.src = URL.createObjectURL(input.files[0]);
+        img.hidden = false;
+        if (initials) initials.style.display = 'none';
+      });
+    });
+
+    // Editorial cards show a real QR code of the card's share link.
+    function paintQr() {
+      var card = document.getElementById('icardPreview');
+      if (!card) return;
+      var box = card.querySelector('.ed-qr-box');
+      var inline = card.dataset.qrInline || '';
+      if (!box || !inline) return;
+      var uri = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(inline);
+      box.style.backgroundImage = 'url("' + uri + '")';
+      box.style.backgroundSize = '100% 100%';
+      box.style.backgroundRepeat = 'no-repeat';
+      // The code is drawn dark-on-light inside a white tile, so it stays scannable on every card.
+      box.style.filter = 'none';
+    }
+
+    document.addEventListener('click', function (event) {
+      var cta = event.target.closest('.ed-cta');
+      if (!cta) return;
+      var card = document.getElementById('icardPreview');
+      if (card && card.dataset.qr) window.open(card.dataset.qr, '_blank', 'noopener');
+    });
+
+    syncRole();
+    applyCustomColour();
+    paintQr();
+  })();
+</script>
+{% endblock %}

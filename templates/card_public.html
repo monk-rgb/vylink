@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% from "_icard_macros.html" import card_face %}
+{% block title %}{{ card_owner.name }}'s I-card — Vycard{% endblock %}
+{% block description %}{{ card.headline or (card_owner.name ~ ' on Vycard') }}{% endblock %}
+{% block content %}
+{% set view = view or {} %}
+<div class="dash-header">
+  <div>
+    <span class="eyebrow">SHARED I-CARD</span>
+    <h1>{{ card_owner.name }}</h1>
+    <p><a href="{{ url_for('public_page', username=card_owner.username) }}">@{{ card_owner.username }} on Vycard</a>
+    </p>
+  </div>
+  <div class="header-actions">
+    <a class="btn btn-small btn-outline" href="{{ url_for('shared_card_vcf', token=card_owner.share_token) }}">Download
+      .vcf</a>
+  </div>
+</div>
+
+<div class="icard-layout">
+  <div class="icard-stage">
+    {{ card_face(view) }}
+    <div class="share-row">
+      <button type="button" class="share-chip" data-copy="{{ share_url }}" data-copy-label="Copy card link">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="18" cy="5" r="2.4" />
+          <circle cx="6" cy="12" r="2.4" />
+          <circle cx="18" cy="19" r="2.4" />
+          <path d="M8.2 10.8l7.6-4.4M8.2 13.2l7.6 4.4" />
+        </svg> Copy card link</button>
+      <a class="share-chip" href="https://wa.me/?text={{ ('Here is my Vycard card: ' ~ share_url)|urlencode }}"
+        target="_blank" rel="noopener"><span class="net-badge net-whatsapp"
+          style="width:20px;height:20px;border:0"></span> WhatsApp</a>
+      <a class="share-chip"
+        href="mailto:?subject={{ (card_owner.name ~ ' — Vycard card')|urlencode }}&body={{ share_url|urlencode }}"
+        rel="noopener">Email</a>
+    </div>
+  </div>
+
+  <section class="panel share-panel">
+    <div class="panel-heading">
+      <div><span class="eyebrow">SCAN TO CONNECT</span>
+        <h2>Share this card in person</h2>
+      </div>
+    </div>
+    <div class="qr-frame">
+      {% if card_owner.id and card_owner.share_token %}
+      <img src="{{ url_for('shared_card_qr', token=card_owner.share_token) }}"
+        alt="QR code linking to {{ card_owner.name }}'s I-card" width="220" height="220">
+      {% endif %}
+    </div>
+    <p class="panel-note">Point a phone camera at the code to open this card instantly — no app needed.</p>
+
+    <div class="stack-actions" style="margin-top:16px">
+      {% if current_user.is_authenticated and current_user.id != card_owner.id %}
+      {% if current_user.card %}
+      <form method="post" action="{{ url_for('send_card') }}" class="stack-form">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <input type="hidden" name="recipient" value="{{ card_owner.username }}">
+        <input type="hidden" name="back" value="card">
+        <label>Send your I-card back <small>with an optional note · 300 max</small><textarea name="note" maxlength="300"
+            rows="2" placeholder="Great meeting you — here's my card."></textarea></label>
+        <button class="btn btn-small" type="submit">Send my I-card ↗</button>
+      </form>
+      {% else %}
+      <a class="btn btn-small" href="{{ url_for('icard') }}">Create your I-card to send one back</a>
+      {% endif %}
+      <form method="post" action="{{ url_for('save_card', username=card_owner.username) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <input type="hidden" name="next" value="{{ url_for('contacts') }}">
+        <button class="btn btn-outline" type="submit">Save to my contacts</button>
+      </form>
+      {% elif not current_user.is_authenticated %}
+      <a class="btn btn-small"
+        href="{{ url_for('login', next=url_for('shared_card', token=card_owner.share_token)) }}">Log in to send your
+        card</a>
+      <a class="btn btn-small btn-outline" href="{{ url_for('register') }}">Create a free account</a>
+      {% else %}
+      <a class="btn btn-small" href="{{ url_for('icard') }}">Edit my I-card</a>
+      {% endif %}
+    </div>
+  </section>
+</div>
+{% endblock %}

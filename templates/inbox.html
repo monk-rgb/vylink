@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% from "_icard_macros.html" import mini_card %}
+{% block title %}Inbox — Vycard{% endblock %}
+{% block content %}
+<div class="dash-header">
+  <div>
+    <span class="eyebrow">CARDS YOU'VE RECEIVED</span>
+    <h1>Inbox <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6.5h18v11H3z"/><path d="M3 7l9 6.5L21 7"/></svg></h1>
+    <p>{{ messages|length }} card{{ '' if messages|length == 1 else 's' }} received{% if unread_cards %} · {{
+      unread_cards }} unread{% endif %} · {{ sent_count }} sent by you.</p>
+  </div>
+  <a class="btn btn-small btn-outline" href="{{ url_for('icard') }}">My I-card</a>
+</div>
+
+<div class="inbox-layout">
+  <section class="panel">
+    <div class="panel-heading">
+      <div><span class="eyebrow">SEND A CARD</span>
+        <h2>Send your I-card</h2>
+      </div>
+    </div>
+    {% if current_user.card %}
+    <form method="post" action="{{ url_for('send_card') }}" class="stack-form">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <label>Recipient username<div class="input-prefix"><span>@</span><input name="recipient" required
+            placeholder="theirname"></div></label>
+      <label>Note <small>300 max</small><textarea name="note" maxlength="300" rows="3"
+          placeholder="Hey! Here's my card."></textarea></label>
+      <button class="btn" type="submit">Send my card ↗</button>
+    </form>
+    <p class="panel-note">You can also send your card straight from someone's public page.</p>
+    {% else %}
+    <p class="callout">You don't have an I-card yet — create one to start swapping cards.</p>
+    <p class="panel-note"><a class="btn btn-small" href="{{ url_for('icard') }}">Create my I-card</a></p>
+    {% endif %}
+  </section>
+
+  <section class="panel panel-wide">
+    <div class="panel-heading">
+      <div><span class="eyebrow">RECEIVED</span>
+        <h2>Cards in your inbox</h2>
+      </div><span class="panel-count">{{ messages|length }}</span>
+    </div>
+    <div class="message-list">
+      {% for message in messages %}
+      {% set sender = message.sender %}
+      {% set snap = message.snapshot %}
+      <a class="message-row {{ 'is-unread' if not message.is_read }}"
+        href="{{ url_for('open_card_message', message_id=message.id) }}">
+        {{ mini_card({
+        'name': snap.get('name') or (sender.name if sender else 'Deleted user'),
+        'headline': snap.get('headline', ''),
+        'job_title': snap.get('job_title', ''),
+        'company': snap.get('company', ''),
+        'accent': snap.get('accent') or 'lime',
+        'style': snap.get('style') or 'classic',
+        'custom_color': snap.get('custom_color', ''),
+        'photo_url': snap.get('photo_url', '')
+        }) }}
+        <div class="message-meta">
+          <strong>{{ snap.get('name') or (sender.name if sender else 'Deleted user') }}</strong>
+          <small>{% if sender %}@{{ sender.username }}{% else %}@deleted{% endif %} · {{
+            message.created_at|datetime_label }}</small>
+          {% if message.note %}<p class="message-note">{{ message.note }}</p>{% endif %}
+        </div>
+        {% if not message.is_read %}<span class="unread-dot" title="Unread"></span>{% endif %}
+        <span class="message-arrow">→</span>
+      </a>
+      {% else %}
+      <div class="empty-state">
+        <div class="empty-ico"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6.5h18v11H3z"/><path d="M3 7l9 6.5L21 7"/></svg></div><strong>No cards yet</strong>
+        <p>When someone sends you their I-card it will land here.</p>
+      </div>
+      {% endfor %}
+    </div>
+  </section>
+</div>
+{% endblock %}

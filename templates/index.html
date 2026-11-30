@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}Vycard — One link. Your whole world.{% endblock %}
+{% block content %}
+<section class="hero">
+  <div class="hero-copy">
+    <div class="eyebrow"><span class="pulse"></span> YOUR PERSONAL CORNER OF THE INTERNET</div>
+    <h1>One link.<br><em>Your whole</em> world.</h1>
+    <p class="hero-text">Bring your content, projects, shop and socials together in one beautiful page. Share it anywhere.</p>
+    <div class="hero-actions">
+      <a class="btn" href="{{ url_for('register') }}">Create your free page <span>↗</span></a>
+      <a class="text-link" href="#how-it-works">See how it works</a>
+    </div>
+    <div class="trust-row"><div class="avatar-stack"><i>M</i><i>A</i><i>J</i></div><span>Made for creators, freelancers & small businesses</span></div>
+  </div>
+  <div class="preview-wrap">
+    <div class="preview-glow"></div>
+    <div class="phone">
+      <div class="phone-notch"></div>
+      <div class="preview-avatar">M</div>
+      <h3>Maya Johnson</h3>
+      <p class="preview-bio">Designer, creator & coffee enthusiast ☕</p>
+      <div class="preview-link">✦ &nbsp; My latest work <b>↗</b></div>
+      <div class="preview-link">◎ &nbsp; Instagram <b>↗</b></div>
+      <div class="preview-link">▶ &nbsp; YouTube channel <b>↗</b></div>
+      <div class="preview-link">✉ &nbsp; Get in touch <b>↗</b></div>
+      <div class="preview-social">◎ &nbsp; ◉ &nbsp; ✉</div>
+      <small>made with vycard</small>
+    </div>
+    <div class="floating-card"><span class="mini-icon">↗</span><div><strong>All in one place</strong><small>One URL to share everywhere</small></div></div>
+  </div>
+</section>
+<section class="how-section" id="how-it-works">
+  <div class="section-heading"><span class="eyebrow">SIMPLE BY DESIGN</span><h2>Your page in three steps.</h2></div>
+  <div class="steps">
+    <article><span class="step-number">01</span><h3>Make it yours</h3><p>Add your name, photo and a short bio that tells people who you are.</p></article>
+    <article><span class="step-number">02</span><h3>Add your links</h3><p>Bring together your socials, portfolio, store, videos and more.</p></article>
+    <article><span class="step-number">03</span><h3>Share everywhere</h3><p>Publish your page and put your single Vycard URL wherever you connect.</p></article>
+  </div>
+</section>
+<section class="bottom-cta"><h2>Everything you do,<br><em>one link away.</em></h2><a class="btn" href="{{ url_for('register') }}">Build my Vycard ↗</a></section>
+{% endblock %}

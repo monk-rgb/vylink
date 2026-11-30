@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Offline — Vycard{% endblock %}
+{% block content %}
+<div class="not-found">
+  <span class="eyebrow">OFFLINE</span>
+  <h1>You're offline,<br><em>but not stranded.</em></h1>
+  <p>Pages you've already visited still work. Reconnect to load anything new, or head back to a page you have.</p>
+  <div class="not-found-actions">
+    <a class="btn" href="{{ url_for('index') }}">Try home</a>
+    {% if current_user.is_authenticated %}<a class="btn btn-outline" href="{{ url_for('dashboard') }}">My
+      dashboard</a>{% endif %}
+  </div>
+</div>
+{% endblock %}
