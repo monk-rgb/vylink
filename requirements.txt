@@ -4,3 +4,4 @@ Flask-Login==0.6.3
 python-dotenv==1.1.1
 Pillow==13.0.0
 gunicorn==23.0.0
+cryptography==41.0.3
