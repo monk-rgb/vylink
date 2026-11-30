@@ -1,8 +1,8 @@
 {% extends "base.html" %}
 {% from "_icons.html" import net_icon %}
-{% block title %}{{ profile.name }} (@{{ profile.username }}) — BioLink{% endblock %}
-{% block description %}{{ profile.bio or (profile.name ~ ' on BioLink — links and a digital I-card in one place.') }}{% endblock %}
-{% block og_title %}{{ profile.name }} on BioLink{% endblock %}
+{% block title %}{{ profile.name }} (@{{ profile.username }}) — Vycard{% endblock %}
+{% block description %}{{ profile.bio or (profile.name ~ ' on Vycard — links and a digital I-card in one place.') }}{% endblock %}
+{% block og_title %}{{ profile.name }} on Vycard{% endblock %}
 {% block content %}
 <div class="public-shell theme-{{ profile.theme }}" id="publicPage">
   <div class="public-card">
@@ -32,7 +32,7 @@
       <button type="button" class="share-chip" data-copy="{{ share_link }}" data-copy-label="Share this page"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="2.4"/><circle cx="6" cy="12" r="2.4"/><circle cx="18" cy="19" r="2.4"/><path d="M8.2 10.8l7.6-4.4M8.2 13.2l7.6 4.4"/></svg> Share this page</button>
       {% if profile.card %}<a class="share-chip" href="{{ url_for('shared_card', token=profile.share_token or '') }}"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v3M14 20h3M20 20h1"/></svg> I-card &amp; QR</a>{% endif %}
     </div>
-    <div class="public-footer">made with <strong>biolink</strong></div>
+    <div class="public-footer">made with <strong>vycard</strong></div>
   </div>
 </div>
 
@@ -80,7 +80,7 @@
       <div class="swap-who"><span>Want to swap cards with <b>@{{ profile.username }}</b>?</span></div>
       <button type="button" class="swap-close" data-close aria-label="Close">×</button>
     </div>
-    <p class="swap-copy">Log in or create a free BioLink account to send your own I-card.</p>
+    <p class="swap-copy">Log in or create a free Vycard account to send your own I-card.</p>
     <div class="swap-actions">
       <a class="btn btn-small" href="{{ url_for('login', next=url_for('public_page', username=profile.username)) }}">Log
         in</a>
