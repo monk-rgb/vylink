@@ -65,7 +65,7 @@
   </main>
   <footer class="footer">
     <span>Made with <span>♥</span> using Vycard</span>
-    <span class="footer-links"><a href="{{ url_for('get_app') }}">Download the app</a> · <a href="{{ url_for('download_my_data') if current_user.is_authenticated else url_for('get_app') }}">Download my data</a></span>
+    <span class="footer-links"><a href="{{ url_for('get_app') }}">Download the app</a>{% if current_user.is_authenticated %} · <a href="{{ url_for('download_my_data') }}">Download my data</a>{% endif %}</span>
   </footer>
 
   {# Install prompt: shown only when the browser offers it (or on iOS, with steps). #}
@@ -81,7 +81,7 @@
   <div class="chatbot" id="chatbot" data-chatbot>
     <div class="chat-panel" id="chatPanel" role="dialog" aria-modal="false" aria-labelledby="chatTitle" hidden>
       <header class="chat-head">
-        <div class="chat-avatar" aria-hidden="true"><span class="brand-mark">b</span></div>
+        <div class="chat-avatar" aria-hidden="true"><span class="brand-mark">v</span></div>
         <div><strong id="chatTitle">Ask Vycard</strong><small><span class="chat-dot"></span> Answers about this site</small></div>
         <button type="button" class="chat-close" data-chat-close aria-label="Close chat">×</button>
       </header>
