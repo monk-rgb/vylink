@@ -55,7 +55,7 @@ Then activate the environment again.
    `SECRET_KEY=...` — the app prints a warning at start-up while the default is still in use.
 2. Set `FLASK_DEBUG=false`.
 3. Set `PUBLIC_BASE_URL=https://your-domain.com` so canonical links, `sitemap.xml` and the "copy link" button use the right host.
-4. Serve it with gunicorn (included in `requirements.txt`):
+4. On Render, `.python-version` pins the runtime to Python 3.12.6; `runtime.txt` is retained for hosts that use it. Serve with gunicorn (included in `requirements.txt`):
 
    ```bash
    gunicorn --workers 2 --threads 4 --bind 0.0.0.0:8000 app:app
